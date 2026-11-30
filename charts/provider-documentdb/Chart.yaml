@@ -19,6 +19,6 @@ maintainers:
 dependencies:
   - name: documentdb-operator
     alias: operator
-    version: "1.2.1"
+    version: 1.2.2
     repository: oci://ghcr.io/documentdb
     condition: operator.enabled
