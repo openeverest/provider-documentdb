@@ -156,5 +156,5 @@ tool github.com/openeverest/provider-sdk
 
 // The operator declares the module path github.com/documentdb/documentdb-operator
 // but lives in operator/src of documentdb-kubernetes-operator, without Go
-// module tags. Pinned to the commit of release 1.2.1, the chart's dependency.
-replace github.com/documentdb/documentdb-operator => github.com/documentdb/documentdb-kubernetes-operator/operator/src v0.0.0-20261120215320-74bc9a90ef3b
+// module tags. Pinned to the commit of release 1.2.2, the chart's dependency.
+replace github.com/documentdb/documentdb-operator => github.com/documentdb/documentdb-kubernetes-operator/operator/src v0.0.0-20261125153846-9c6bfbcd2659
