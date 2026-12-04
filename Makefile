@@ -12,7 +12,7 @@ OPENEVEREST_BRANCH ?= main
 # DocumentDB operator release the chart bundles (the dependency version in
 # charts/provider-documentdb/Chart.yaml) and the CloudNativePG release that
 # operator bundles. Integration tests install their CRDs without the operators.
-DOCUMENTDB_OPERATOR_VERSION ?= 1.2.1
+DOCUMENTDB_OPERATOR_VERSION ?= 1.2.2
 CNPG_VERSION ?= 1.29.1
 
 # Image URL to use for building/pushing image targets
@@ -45,7 +45,7 @@ PREVIOUS_CHART_VERSION ?= 0.1.0
 # DocumentDB operator release the e2e-cluster operator-upgrade test starts
 # from, before upgrading to DOCUMENTDB_OPERATOR_VERSION; and the version
 # deploy-operator installs.
-PREVIOUS_OPERATOR_VERSION ?= 1.2.0
+PREVIOUS_OPERATOR_VERSION ?= 1.2.1
 OPERATOR_VERSION ?= $(DOCUMENTDB_OPERATOR_VERSION)
 
 # provider-cloudnative-pg release the e2e-cluster coexist test installs next
