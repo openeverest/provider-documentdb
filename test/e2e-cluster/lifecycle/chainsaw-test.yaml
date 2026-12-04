@@ -244,7 +244,9 @@ spec:
               # The connection Secret points at the load balancer.
               for i in $(seq 1 30); do
                 address=$(kubectl -n $NAMESPACE get svc documentdb-service-docdb \
-                  -o jsonpath='{.status.loadBalancer.ingress[0].ip}{.status.loadBalancer.ingress[0].hostname}')
+                  -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+                [ -n "$address" ] || address=$(kubectl -n $NAMESPACE get svc documentdb-service-docdb \
+                  -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
                 host=$(kubectl -n $NAMESPACE get secret docdb-conn -o jsonpath='{.data.host}' | base64 -d)
                 [ "$host" = "$address" ] && break
                 sleep 5
