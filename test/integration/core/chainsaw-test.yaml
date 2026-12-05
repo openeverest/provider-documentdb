@@ -27,6 +27,13 @@ spec:
 
     - name: create-instance
       try:
+        # k3d's local-path class does not advertise expansion. Mark it
+        # expandable so this suite can exercise the provider's positive path
+        # without a CSI driver; rejection is covered by unit tests.
+        - script:
+            content: |
+              kubectl patch storageclass local-path --type=merge \
+                -p '{"allowVolumeExpansion":true}'
         - apply:
             file: 10-create-instance.yaml
         - assert:
