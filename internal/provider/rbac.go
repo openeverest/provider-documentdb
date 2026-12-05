@@ -39,6 +39,10 @@ package provider
 // +kubebuilder:rbac:groups="",resources=services,verbs=get;list;watch;patch
 // The runtime counts the labelled pods into status.components.
 // +kubebuilder:rbac:groups="",resources=pods,verbs=get;list;watch
+// Reference validation locates the data PVC selected by CloudNativePG and
+// checks whether its StorageClass allows in-place volume expansion.
+// +kubebuilder:rbac:groups="",resources=persistentvolumeclaims,verbs=get;list
+// +kubebuilder:rbac:groups=storage.k8s.io,resources=storageclasses,verbs=get;list
 // The CloudNativePG check reads the version of the CloudNativePG operator from
 // its Deployment, and finds the DocumentDB plugin's Service next to it.
 // +kubebuilder:rbac:groups=apps,resources=deployments,verbs=list

@@ -6,13 +6,17 @@ import (
 	"reflect"
 
 	cnpgv1 "github.com/cloudnative-pg/cloudnative-pg/api/v1"
+	cnpgutils "github.com/cloudnative-pg/cloudnative-pg/pkg/utils"
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
 	"github.com/robfig/cron"
 	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
 	utilversion "k8s.io/apimachinery/pkg/util/version"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
 	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
@@ -233,6 +237,11 @@ func (p *Provider) ValidateReferences(c *controller.Context) (field.ErrorList, e
 				"the credentials secret cannot be changed after the instance is created; it is %q",
 				live.Spec.DocumentDbCredentialSecret)))
 		}
+		storageErrs, err := validateStorageExpansion(c, live)
+		if err != nil {
+			return nil, err
+		}
+		errs = append(errs, storageErrs...)
 		return errs, nil
 	} else if !apierrors.IsNotFound(err) {
 		return nil, fmt.Errorf("get DocumentDB: %w", err)
@@ -242,6 +251,7 @@ func (p *Provider) ValidateReferences(c *controller.Context) (field.ErrorList, e
 	if name == "" {
 		return errs, nil
 	}
+
 	backup := &dbv1.Backup{}
 	err := c.Get(backup, name)
 	switch {
@@ -272,4 +282,99 @@ func (p *Provider) ValidateReferences(c *controller.Context) (field.ErrorList, e
 		}
 	}
 	return errs, nil
+}
+
+func validateStorageExpansion(c *controller.Context, live *dbv1.DocumentDB) (field.ErrorList, error) {
+	engine := c.Instance().Spec.Components[common.ComponentEngine]
+	if engine.Storage == nil || live.Spec.Resource.Storage.PvcSize == "" {
+		return nil, nil
+	}
+	current, err := resource.ParseQuantity(live.Spec.Resource.Storage.PvcSize)
+	if err != nil {
+		return nil, fmt.Errorf("parse current DocumentDB storage size %q: %w", live.Spec.Resource.Storage.PvcSize, err)
+	}
+	if engine.Storage.Size.Cmp(current) <= 0 {
+		return nil, nil
+	}
+
+	name, err := storageClassName(c, live)
+	if err != nil {
+		return nil, err
+	}
+	if name == "" {
+		return nil, nil
+	}
+	class := &storagev1.StorageClass{}
+	if err := c.Client().Get(c.Context(), client.ObjectKey{Name: name}, class); err != nil {
+		if apierrors.IsNotFound(err) {
+			path := field.NewPath("spec", "components").Key(common.ComponentEngine).
+				Child("storage", "storageClass")
+			return field.ErrorList{field.NotFound(path, name)}, nil
+		}
+		return nil, fmt.Errorf("get StorageClass %q: %w", name, err)
+	}
+	if class.AllowVolumeExpansion != nil && *class.AllowVolumeExpansion {
+		return nil, nil
+	}
+	path := field.NewPath("spec", "components").Key(common.ComponentEngine).Child("storage", "size")
+	return field.ErrorList{field.Forbidden(path, fmt.Sprintf(
+		"StorageClass %q does not allow volume expansion; use an expandable StorageClass or keep size %s",
+		name, current.String()))}, nil
+}
+
+func storageClassName(c *controller.Context, live *dbv1.DocumentDB) (string, error) {
+	if engine := c.Instance().Spec.Components[common.ComponentEngine]; engine.Storage != nil &&
+		engine.Storage.StorageClass != nil && *engine.Storage.StorageClass != "" {
+		return *engine.Storage.StorageClass, nil
+	}
+	if live.Spec.Resource.Storage.StorageClass != "" {
+		return live.Spec.Resource.Storage.StorageClass, nil
+	}
+
+	pvcs := &corev1.PersistentVolumeClaimList{}
+	if err := c.List(pvcs,
+		client.InNamespace(c.Namespace()),
+		client.MatchingLabels{
+			cnpgutils.ClusterLabelName: c.Name(),
+			cnpgutils.PvcRoleLabelName: string(cnpgutils.PVCRolePgData),
+		},
+	); err != nil {
+		return "", fmt.Errorf("list data PVCs for DocumentDB %q: %w", c.Name(), err)
+	}
+	for i := range pvcs.Items {
+		if name := pvcs.Items[i].Spec.StorageClassName; name != nil && *name != "" {
+			return *name, nil
+		}
+	}
+
+	classes := &storagev1.StorageClassList{}
+	if err := c.Client().List(c.Context(), classes); err != nil {
+		return "", fmt.Errorf("list StorageClasses: %w", err)
+	}
+	var newest *storagev1.StorageClass
+	for i := range classes.Items {
+		class := &classes.Items[i]
+		if !isDefaultStorageClass(class) {
+			continue
+		}
+		if newest == nil || class.CreationTimestamp.After(newest.CreationTimestamp.Time) {
+			newest = class
+		}
+	}
+	if newest == nil {
+		return "", nil
+	}
+	return newest.Name, nil
+}
+
+func isDefaultStorageClass(class *storagev1.StorageClass) bool {
+	for _, key := range []string{
+		"storageclass.kubernetes.io/is-default-class",
+		"storageclass.beta.kubernetes.io/is-default-class",
+	} {
+		if class.Annotations[key] == "true" {
+			return true
+		}
+	}
+	return false
 }

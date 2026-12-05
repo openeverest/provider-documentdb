@@ -9,6 +9,13 @@
 - apiGroups:
     - ""
   resources:
+    - persistentvolumeclaims
+  verbs:
+    - get
+    - list
+- apiGroups:
+    - ""
+  resources:
     - pods
   verbs:
     - get
@@ -159,3 +166,10 @@
     - list
     - patch
     - watch
+- apiGroups:
+    - storage.k8s.io
+  resources:
+    - storageclasses
+  verbs:
+    - get
+    - list
