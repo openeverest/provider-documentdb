@@ -3,6 +3,7 @@ package provider
 import (
 	"fmt"
 	"net/url"
+	"strings"
 
 	cnpgv1 "github.com/cloudnative-pg/cloudnative-pg/api/v1"
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
@@ -74,6 +75,9 @@ func (p *Provider) Status(c *controller.Context) (controller.Status, error) {
 		if db.Status.Status == "" {
 			return progressing("Waiting for the operator to start the cluster"), nil
 		}
+		if reason, message, terminal := terminalClusterProblem(db.Status.Status); terminal {
+			return progressing(message).WithTerminalProblem(reason, message), nil
+		}
 		return progressing(db.Status.Status), nil
 	}
 	// The operator copies the phase from the CloudNativePG Cluster, which
@@ -91,6 +95,9 @@ func (p *Provider) Status(c *controller.Context) (controller.Status, error) {
 		if db.Status.TLS != nil && db.Status.TLS.Message != "" {
 			message = db.Status.TLS.Message
 		}
+		if reason, terminal := tlsProblemReason(message); terminal {
+			return progressing(message).WithTerminalProblem(reason, message), nil
+		}
 		return progressing(message), nil
 	}
 
@@ -102,6 +109,45 @@ func (p *Provider) Status(c *controller.Context) (controller.Status, error) {
 		return progressing(waiting), nil
 	}
 	return controller.ReadyWithConnectionDetails(details).WithDesiredReplicas(common.ComponentEngine, desired), nil
+}
+
+func terminalClusterProblem(phase string) (reason, message string, terminal bool) {
+	switch phase {
+	case cnpgv1.PhaseUnrecoverable:
+		return "Unrecoverable", phase, true
+	case cnpgv1.PhaseUnknownPlugin:
+		return "OperatorPluginMissing", phase, true
+	case cnpgv1.PhaseFailurePlugin:
+		return "OperatorPluginFailed", phase, true
+	case cnpgv1.PhaseImageCatalogError:
+		return "ImageCatalogInvalid", phase, true
+	case cnpgv1.PhaseArchitectureBinaryMissing:
+		return "UpgradeImageMissing", phase, true
+	case cnpgv1.PhaseWaitingForUser:
+		return "UserActionRequired", phase, true
+	default:
+		return "", "", false
+	}
+}
+
+func tlsProblemReason(message string) (reason string, terminal bool) {
+	message = strings.TrimSpace(message)
+	lower := strings.ToLower(message)
+	for _, prefix := range []string{"waiting", "creating", "updating"} {
+		if strings.HasPrefix(lower, prefix) {
+			return "", false
+		}
+	}
+	switch {
+	case strings.Contains(lower, "missing"),
+		strings.Contains(lower, "owned by another"),
+		strings.Contains(lower, "failed"),
+		strings.Contains(lower, "invalid"),
+		strings.Contains(lower, "denied"):
+		return "TLSCertificatesNotReady", true
+	default:
+		return "", false
+	}
 }
 
 // connectionDetails builds what clients need to connect. It returns a message
