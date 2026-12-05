@@ -10,12 +10,6 @@
     - ""
   resources:
     - persistentvolumeclaims
-  verbs:
-    - get
-    - list
-- apiGroups:
-    - ""
-  resources:
     - pods
   verbs:
     - get
@@ -173,3 +167,4 @@
   verbs:
     - get
     - list
+    - watch

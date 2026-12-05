@@ -19,12 +19,6 @@ rules:
   - ""
   resources:
   - persistentvolumeclaims
-  verbs:
-  - get
-  - list
-- apiGroups:
-  - ""
-  resources:
   - pods
   verbs:
   - get
@@ -182,3 +176,4 @@ rules:
   verbs:
   - get
   - list
+  - watch

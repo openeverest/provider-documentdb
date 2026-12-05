@@ -10,6 +10,7 @@ import (
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -44,6 +45,8 @@ func New() *Provider {
 			SchemeFuncs: []func(*runtime.Scheme) error{
 				dbv1.AddToScheme,
 				cnpgv1.AddToScheme,
+				// Reference validation reads the data PVC and its StorageClass.
+				storagev1.AddToScheme,
 				// Sync lists MonitoringBindings.
 				monitoringv1alpha1.SchemeBuilder.AddToScheme,
 				// The CloudNativePG check reads the operator's Deployment.
