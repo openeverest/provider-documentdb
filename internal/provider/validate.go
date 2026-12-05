@@ -12,6 +12,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/validation/field"
+	utilversion "k8s.io/apimachinery/pkg/util/version"
 
 	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
 	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
@@ -62,7 +63,7 @@ func (p *Provider) Validate(in controller.ValidationInput) controller.Validation
 	errs = append(errs, validateTLS(params.TLS)...)
 
 	if in.Old != nil {
-		errs = append(errs, validateUpdate(in.Instance, in.Old, params)...)
+		errs = append(errs, validateUpdate(in.Instance, in.Old, &in.Provider.Spec, params)...)
 	}
 	return controller.ValidationResult{Errors: errs}
 }
@@ -115,14 +116,20 @@ func validateEngine(in *corev1alpha1.Instance) field.ErrorList {
 
 // validateUpdate checks the transitions the operator refuses, so they are
 // rejected when the Instance is written instead of failing every Sync.
-func validateUpdate(in, old *corev1alpha1.Instance, params definition.Parameters) field.ErrorList {
+func validateUpdate(
+	in, old *corev1alpha1.Instance,
+	spec *corev1alpha1.ProviderSpec,
+	params definition.Parameters,
+) field.ErrorList {
 	var errs field.ErrorList
-	spec := field.NewPath("spec")
+	specPath := field.NewPath("spec")
+
+	errs = append(errs, validateVersionChange(spec, in, old)...)
 
 	oldParams, err := parametersOf(old)
 	if err == nil {
 		if params.BackupName() != oldParams.BackupName() {
-			errs = append(errs, field.Forbidden(spec.Child("parameters", "bootstrap"),
+			errs = append(errs, field.Forbidden(specPath.Child("parameters", "bootstrap"),
 				"can only be set when the instance is created"))
 		}
 		errs = append(errs, validateTLSUpdate(params.TLS, oldParams.TLS)...)
@@ -131,7 +138,7 @@ func validateUpdate(in, old *corev1alpha1.Instance, params definition.Parameters
 	// Core lets an unset userSecretRef be set later, but the gateway creates
 	// its user from the Secret the instance started with.
 	if in.Spec.UserSecretRef != nil && old.Spec.UserSecretRef == nil {
-		errs = append(errs, field.Forbidden(spec.Child("userSecretRef"),
+		errs = append(errs, field.Forbidden(specPath.Child("userSecretRef"),
 			"can only be set when the instance is created"))
 	}
 
@@ -139,7 +146,7 @@ func validateUpdate(in, old *corev1alpha1.Instance, params definition.Parameters
 	if engine.Storage == nil || oldEngine.Storage == nil {
 		return errs
 	}
-	storage := spec.Child("components").Key(common.ComponentEngine).Child("storage")
+	storage := specPath.Child("components").Key(common.ComponentEngine).Child("storage")
 	if engine.Storage.Size.Cmp(oldEngine.Storage.Size) < 0 {
 		errs = append(errs, field.Forbidden(storage.Child("size"), fmt.Sprintf(
 			"storage can only grow; %s is less than %s", engine.Storage.Size.String(), oldEngine.Storage.Size.String())))
@@ -149,6 +156,47 @@ func validateUpdate(in, old *corev1alpha1.Instance, params definition.Parameters
 			"the storage class cannot be changed after the instance is created"))
 	}
 	return errs
+}
+
+func validateVersionChange(
+	spec *corev1alpha1.ProviderSpec,
+	in, old *corev1alpha1.Instance,
+) field.ErrorList {
+	from := resolveEngineVersion(spec, old)
+	to := resolveEngineVersion(spec, in)
+	if from == "" || to == "" {
+		return nil
+	}
+	fromVersion, err := utilversion.ParseSemantic(from)
+	if err != nil {
+		return nil
+	}
+	toVersion, err := utilversion.ParseSemantic(to)
+	if err != nil {
+		return nil
+	}
+	if !toVersion.LessThan(fromVersion) {
+		return nil
+	}
+	return field.ErrorList{field.Forbidden(field.NewPath("spec", "version"),
+		fmt.Sprintf("DocumentDB cannot be downgraded from %s to %s; choose %s or later", from, to, from))}
+}
+
+// resolveEngineVersion mirrors runtime resolution because Validate receives the
+// Instance before the selected version bundle has filled in component versions.
+func resolveEngineVersion(spec *corev1alpha1.ProviderSpec, in *corev1alpha1.Instance) string {
+	if engine, ok := in.Spec.Components[common.ComponentEngine]; ok && engine.Version != "" {
+		return engine.Version
+	}
+	if name := controller.EffectiveVersionBundleName(spec, in); name != "" {
+		if bundle, err := controller.ResolveVersionBundle(spec, name); err == nil {
+			return bundle.Components[common.ComponentEngine]
+		}
+	}
+	if version := controller.GetDefaultVersion(spec, "documentdb"); version != nil {
+		return version.Version
+	}
+	return ""
 }
 
 // ValidateReferences checks the objects the Instance names once they exist:
