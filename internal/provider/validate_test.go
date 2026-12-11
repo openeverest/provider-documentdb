@@ -63,3 +63,34 @@ func TestValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateVersionChange(t *testing.T) {
+	t.Parallel()
+	v := validationtest.New(t, New(), "../../charts/provider-documentdb/generated/provider-spec.yaml")
+	tests := []struct {
+		name string
+		old  string
+		next string
+		want []string
+	}{
+		{name: "same version", old: "1.0.1", next: "1.0.1"},
+		{name: "upgrade", old: "1.0.0", next: "1.0.1"},
+		{name: "downgrade", old: "1.0.1", next: "1.0.0", want: []string{"spec.version"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			old := validationtest.Load(t, "testdata/validate/valid.yaml")
+			old.Spec.Version = tt.old
+			next := validationtest.Load(t, "testdata/validate/valid.yaml")
+			next.Spec.Version = tt.next
+
+			res := v.Run(next, old)
+			var got []string
+			for _, err := range res.Errors {
+				got = append(got, err.Field)
+			}
+			assert.Equal(t, tt.want, got, "errors: %v", res.Errors)
+		})
+	}
+}

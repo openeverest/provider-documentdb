@@ -9,8 +9,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
+	storagev1 "k8s.io/api/storage/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/utils/ptr"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
@@ -26,6 +29,7 @@ func credentialsContext(t *testing.T, fixture string, objs ...client.Object) *co
 	t.Helper()
 	scheme := runtime.NewScheme()
 	require.NoError(t, corev1.AddToScheme(scheme))
+	require.NoError(t, storagev1.AddToScheme(scheme))
 	require.NoError(t, corev1alpha1.AddToScheme(scheme))
 	require.NoError(t, dbv1.AddToScheme(scheme))
 
@@ -135,4 +139,95 @@ func TestValidateReferences(t *testing.T) {
 	c := credentialsContext(t, "full.yaml", running)
 	c.Instance().Spec.UserSecretRef = &commonv1alpha1.SecretRef{Name: "another"}
 	assert.Equal(t, []string{"spec.userSecretRef"}, fields(c))
+}
+
+func TestValidateReferencesRejectsStorageGrowthWithoutExpansion(t *testing.T) {
+	t.Parallel()
+	live := &dbv1.DocumentDB{
+		ObjectMeta: metav1.ObjectMeta{Name: "example", Namespace: "ns"},
+		Spec: dbv1.DocumentDBSpec{
+			DocumentDbCredentialSecret: "example-credentials",
+			Resource: dbv1.Resource{
+				Storage: dbv1.StorageConfiguration{PvcSize: "10Gi"},
+			},
+		},
+	}
+	pvc := &corev1.PersistentVolumeClaim{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "example-1",
+			Namespace: "ns",
+			Labels: map[string]string{
+				"cnpg.io/cluster": "example",
+				"cnpg.io/pvcRole": "PG_DATA",
+			},
+		},
+		Spec: corev1.PersistentVolumeClaimSpec{StorageClassName: ptr.To("standard")},
+	}
+	class := &storagev1.StorageClass{
+		ObjectMeta: metav1.ObjectMeta{Name: "standard"},
+	}
+	c := credentialsContext(t, "valid.yaml", live, pvc, class)
+	engine := c.Instance().Spec.Components[common.ComponentEngine]
+	engine.Storage.Size = resource.MustParse("20Gi")
+	c.Instance().Spec.Components[common.ComponentEngine] = engine
+
+	errs, err := New().ValidateReferences(c)
+	require.NoError(t, err)
+	require.Len(t, errs, 1)
+	assert.Equal(t, "spec.components[engine].storage.size", errs[0].Field)
+	assert.Contains(t, errs[0].Detail, `StorageClass "standard" does not allow volume expansion`)
+}
+
+func TestValidateReferencesAllowsExpandableStorageClass(t *testing.T) {
+	t.Parallel()
+	live := &dbv1.DocumentDB{
+		ObjectMeta: metav1.ObjectMeta{Name: "example", Namespace: "ns"},
+		Spec: dbv1.DocumentDBSpec{
+			DocumentDbCredentialSecret: "example-credentials",
+			Resource: dbv1.Resource{Storage: dbv1.StorageConfiguration{
+				PvcSize:      "10Gi",
+				StorageClass: "expandable",
+			}},
+		},
+	}
+	class := &storagev1.StorageClass{
+		ObjectMeta:           metav1.ObjectMeta{Name: "expandable"},
+		AllowVolumeExpansion: ptr.To(true),
+	}
+	c := credentialsContext(t, "valid.yaml", live, class)
+	engine := c.Instance().Spec.Components[common.ComponentEngine]
+	engine.Storage.Size = resource.MustParse("20Gi")
+	c.Instance().Spec.Components[common.ComponentEngine] = engine
+
+	errs, err := New().ValidateReferences(c)
+	require.NoError(t, err)
+	assert.Empty(t, errs)
+}
+
+func TestValidateReferencesChecksDefaultStorageClass(t *testing.T) {
+	t.Parallel()
+	live := &dbv1.DocumentDB{
+		ObjectMeta: metav1.ObjectMeta{Name: "example", Namespace: "ns"},
+		Spec: dbv1.DocumentDBSpec{
+			DocumentDbCredentialSecret: "example-credentials",
+			Resource: dbv1.Resource{
+				Storage: dbv1.StorageConfiguration{PvcSize: "10Gi"},
+			},
+		},
+	}
+	class := &storagev1.StorageClass{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "default",
+			Annotations: map[string]string{"storageclass.kubernetes.io/is-default-class": "true"},
+		},
+	}
+	c := credentialsContext(t, "valid.yaml", live, class)
+	engine := c.Instance().Spec.Components[common.ComponentEngine]
+	engine.Storage.Size = resource.MustParse("20Gi")
+	c.Instance().Spec.Components[common.ComponentEngine] = engine
+
+	errs, err := New().ValidateReferences(c)
+	require.NoError(t, err)
+	require.Len(t, errs, 1)
+	assert.Contains(t, errs[0].Detail, `StorageClass "default" does not allow volume expansion`)
 }
