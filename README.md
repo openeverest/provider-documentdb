@@ -526,6 +526,19 @@ code generation, and the backup/restore interfaces are documented once for all p
   chart), each integration suite, and the e2e-cluster suites (lifecycle in both image modes,
   TLS, upgrade from the previous release) on every pull request.
 
+### Releasing
+
+1. `make bump VERSION=X.Y.Z` sets the chart's `version` and `appVersion` and regenerates the
+   files stamped with the provider release (the `Provider`'s `spec.release.version`). Check
+   the compatibility table above has a row for the `X.Y.x` series. Commit the result through
+   a pull request and merge it.
+2. Tag `vX.Y.Z` on that commit and push the tag. A pre-release (`vX.Y.Z-rc.1`) needs its own
+   bump commit.
+
+`build.yaml` checks the tagged commit is stamped with the tag's version, and built against a
+released OpenEverest, before it builds any image; `release.yaml` checks it again before it
+packages the chart.
+
 ## Troubleshooting
 
 ```bash
