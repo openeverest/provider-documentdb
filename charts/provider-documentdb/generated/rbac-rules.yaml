@@ -45,6 +45,14 @@
     - create
     - patch
 - apiGroups:
+    - apiextensions.k8s.io
+  resourceNames:
+    - providers.core.openeverest.io
+  resources:
+    - customresourcedefinitions
+  verbs:
+    - get
+- apiGroups:
     - apps
   resources:
     - deployments
@@ -107,6 +115,14 @@
     - providers/status
   verbs:
     - get
+    - patch
+- apiGroups:
+    - core.openeverest.io
+  resourceNames:
+    - documentdb
+  resources:
+    - providers/status
+  verbs:
     - patch
 - apiGroups:
     - documentdb.io

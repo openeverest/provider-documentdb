@@ -22,7 +22,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	"github.com/openeverest/openeverest/v2/contract"
 )
 
 // ConditionType is the Provider condition the check reports.
@@ -220,5 +220,5 @@ func (r *Reporter) apply(ctx context.Context, cond metav1.Condition) error {
 		"status":     map[string]any{"conditions": []any{value}},
 	}}
 	return r.Client.Status().Apply(ctx, client.ApplyConfigurationFromUnstructured(u),
-		client.FieldOwner(controller.StatusFieldOwner(r.Provider)), client.ForceOwnership)
+		client.FieldOwner(contract.ProviderStatusFieldOwner(r.Provider)), client.ForceOwnership)
 }

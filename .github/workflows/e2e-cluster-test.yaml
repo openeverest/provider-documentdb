@@ -39,8 +39,11 @@ permissions:
 env:
   IMG: provider-documentdb:ci
   K3D_CONFIG: ./test/e2e-cluster/k3d_config.yaml
-  # Branch of openeverest/openeverest to build the platform from.
-  OPENEVEREST_BRANCH: main
+  # The openeverest/openeverest ref the OpenEverest controller is built from.
+  # Keep it in step with the openeverest/v2 revision pinned in go.mod, whose
+  # CRDs make install-core-crds applies: the tag of the core release go.mod
+  # requires, or main while go.mod pins a commit of core main.
+  OPENEVEREST_BRANCH: v2.0.0-alpha.2
 
 jobs:
   run:
