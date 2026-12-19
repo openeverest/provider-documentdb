@@ -114,7 +114,7 @@ spec:
               rule: '!(has(self.certificateSecretName) && size(self.certificateSecretName) > 0 && has(self.additionalNames) && size(self.additionalNames) > 0)'
       type: object
   release:
-    version: 0.1.0
+    version: 0.2.0
   secrets:
     user:
       parametersSchema:
