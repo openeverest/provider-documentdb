@@ -48,6 +48,7 @@ manages pods directly — all lifecycle work is delegated to the operator.
 
 | provider-documentdb | OpenEverest | DocumentDB operator | DocumentDB | Kubernetes |
 |---|---|---|---|---|
+| `0.2.x` | `2.0.0-alpha.2` | `1.2.2` (bundles CloudNativePG `1.29.1`; runs on CloudNativePG `1.29` or `1.30`) | `1.0.0`, `1.0.1` | `1.32` or later |
 | `0.1.x` | `2.0.0-alpha.1` | `1.2.1` (bundles CloudNativePG `1.29.1`; runs on CloudNativePG `1.29` or `1.30`) | `1.0.0`, `1.0.1` | `1.32` or later |
 
 Each chart also names the OpenEverest it is built for, in the `openeverest.io/contract-version`
