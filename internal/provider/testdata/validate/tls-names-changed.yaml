@@ -20,7 +20,7 @@ spec:
         nodeSelector:
           disk: ssd
       service:
-        serviceType: LoadBalancer
+        type: LoadBalancer
   userSecretRef:
     name: my-credentials
   parameters:

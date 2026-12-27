@@ -233,7 +233,7 @@ spec:
                 components:
                   engine:
                     service:
-                      serviceType: LoadBalancer
+                      type: LoadBalancer
         - assert:
             timeout: 10m
             file: 70-assert.yaml
@@ -268,7 +268,7 @@ spec:
                 components:
                   engine:
                     service:
-                      serviceType: ClusterIP
+                      type: ClusterIP
         - assert:
             timeout: 5m
             file: 75-assert.yaml

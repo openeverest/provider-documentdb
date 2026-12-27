@@ -17,4 +17,4 @@ spec:
       storage:
         size: 10Gi
       service:
-        serviceType: NodePort
+        type: NodePort

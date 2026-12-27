@@ -17,7 +17,7 @@ spec:
       storage:
         size: 20Gi
       service:
-        serviceType: LoadBalancer
+        type: LoadBalancer
   parameters:
     # Chainsaw patches the Instance: null removes the schedule and retention.
     backup: null

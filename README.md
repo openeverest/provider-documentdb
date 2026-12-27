@@ -332,7 +332,7 @@ To have clients verify `mydb.company.com` against your company CA:
    ```
 
 3. Point `mydb.company.com` at the gateway: a `LoadBalancer` address
-   (`spec.components.engine.service.serviceType: LoadBalancer`), or your ingress. Clients
+   (`spec.components.engine.service.type: LoadBalancer`), or your ingress. Clients
    then verify the certificate with the company CA, also in the connection Secret's `ca.crt`:
 
    ```bash

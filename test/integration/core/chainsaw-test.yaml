@@ -112,7 +112,7 @@ spec:
             check:
               ($error != null): true
               (contains($stdout, 'spec.components[engine].replicas')): true
-              (contains($stdout, 'spec.components[engine].service.serviceType')): true
+              (contains($stdout, 'spec.components[engine].service.type')): true
         # The certificate source is set when the instance is created.
         - script:
             content: |

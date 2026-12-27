@@ -25,7 +25,7 @@ func TestValidate(t *testing.T) {
 		{fixture: "full.yaml"},
 		{fixture: "long-name.yaml", want: []string{"metadata.name"}},
 		{fixture: "four-replicas.yaml", want: []string{"spec.components[engine].replicas"}},
-		{fixture: "node-port.yaml", want: []string{"spec.components[engine].service.serviceType"}},
+		{fixture: "node-port.yaml", want: []string{"spec.components[engine].service.type"}},
 		{fixture: "requests.yaml", want: []string{"spec.components[engine].resources.requests"}},
 		{fixture: "scheduler-name.yaml", want: []string{"spec.components[engine].schedulingPolicy.schedulerName"}},
 		{fixture: "gpu-limit.yaml", want: []string{"spec.components[engine].resources.limits"}},

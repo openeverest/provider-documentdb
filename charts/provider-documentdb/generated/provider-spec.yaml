@@ -178,7 +178,7 @@ spec:
                     tolerations: {}
                 service:
                   properties:
-                    serviceType:
+                    type:
                       enum:
                         - ClusterIP
                         - LoadBalancer
@@ -200,7 +200,7 @@ spec:
                     value: ClusterIP
                   - label: LoadBalancer
                     value: LoadBalancer
-              path: spec.components.engine.service.serviceType
+              path: spec.components.engine.service.type
               uiType: select
             podSchedulingPolicy:
               components:
