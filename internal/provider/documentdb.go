@@ -5,8 +5,8 @@ import (
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-documentdb/definition"
 	"github.com/openeverest/provider-documentdb/internal/common"
@@ -78,10 +78,10 @@ func engineReplicas(engine corev1alpha1.ComponentSpec) int32 {
 }
 
 func serviceType(engine corev1alpha1.ComponentSpec) corev1.ServiceType {
-	if engine.Service == nil || engine.Service.ServiceType == "" {
+	if engine.Service == nil || engine.Service.Type == "" {
 		return corev1.ServiceTypeClusterIP
 	}
-	return engine.Service.ServiceType
+	return engine.Service.Type
 }
 
 // buildResource renders storage and the pod's CPU and memory envelope. The

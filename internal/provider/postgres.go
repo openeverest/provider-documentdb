@@ -9,7 +9,7 @@ import (
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 )
 
 // DefaultPostgresImage is the PostgreSQL image the provider runs DocumentDB
