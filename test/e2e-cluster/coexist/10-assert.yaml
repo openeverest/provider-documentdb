@@ -1,7 +1,7 @@
 # The engine's ready replicas are counted from the pods found by the
 # OpenEverest labels, which CloudNativePG copies from the Cluster's
 # inheritedMetadata.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: docdb

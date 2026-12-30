@@ -17,8 +17,8 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/handler"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
 
-	monitoringv1alpha1 "github.com/openeverest/openeverest/v2/api/monitoring/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	monitoringv1 "github.com/openeverest/openeverest/api/v2/monitoring/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-documentdb/internal/common"
 )
@@ -48,7 +48,7 @@ func New() *Provider {
 				// Reference validation reads the data PVC and its StorageClass.
 				storagev1.AddToScheme,
 				// Sync lists MonitoringBindings.
-				monitoringv1alpha1.SchemeBuilder.AddToScheme,
+				monitoringv1.SchemeBuilder.AddToScheme,
 				// The CloudNativePG check reads the operator's Deployment.
 				appsv1.AddToScheme,
 			},

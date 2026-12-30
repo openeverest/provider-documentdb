@@ -1,6 +1,6 @@
 # The upgrade migrates the extension schema irreversibly: it waits for
 # approval and the DocumentDB keeps the running version.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: docdb

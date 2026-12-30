@@ -84,7 +84,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: test-instance
@@ -94,7 +94,7 @@ spec:
             file: 22-assert.yaml
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: test-instance
@@ -112,7 +112,7 @@ spec:
             check:
               ($error != null): true
               (contains($stdout, 'spec.components[engine].replicas')): true
-              (contains($stdout, 'spec.components[engine].service.serviceType')): true
+              (contains($stdout, 'spec.components[engine].service.type')): true
         # The certificate source is set when the instance is created.
         - script:
             content: |
@@ -126,7 +126,7 @@ spec:
       try:
         - delete:
             ref:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               name: test-instance
         - error:

@@ -17,10 +17,10 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	commonv1alpha1 "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	commonv1 "github.com/openeverest/openeverest/api/v2/common/v1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	"github.com/openeverest/provider-documentdb/internal/common"
 )
@@ -30,7 +30,7 @@ func credentialsContext(t *testing.T, fixture string, objs ...client.Object) *co
 	scheme := runtime.NewScheme()
 	require.NoError(t, corev1.AddToScheme(scheme))
 	require.NoError(t, storagev1.AddToScheme(scheme))
-	require.NoError(t, corev1alpha1.AddToScheme(scheme))
+	require.NoError(t, oecorev1.AddToScheme(scheme))
 	require.NoError(t, dbv1.AddToScheme(scheme))
 
 	in := validationtest.Load(t, "testdata/validate/"+fixture)
@@ -137,7 +137,7 @@ func TestValidateReferences(t *testing.T) {
 	}
 	assert.Empty(t, fields(credentialsContext(t, "full.yaml", running)))
 	c := credentialsContext(t, "full.yaml", running)
-	c.Instance().Spec.UserSecretRef = &commonv1alpha1.SecretRef{Name: "another"}
+	c.Instance().Spec.UserSecretRef = &commonv1.SecretRef{Name: "another"}
 	assert.Equal(t, []string{"spec.userSecretRef"}, fields(c))
 }
 

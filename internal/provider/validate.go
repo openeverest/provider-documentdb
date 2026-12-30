@@ -18,8 +18,8 @@ import (
 	utilversion "k8s.io/apimachinery/pkg/util/version"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-documentdb/definition"
 	"github.com/openeverest/provider-documentdb/internal/common"
@@ -73,7 +73,7 @@ func (p *Provider) Validate(in controller.ValidationInput) controller.Validation
 }
 
 // parametersOf decodes the instance-wide parameters, empty when unset.
-func parametersOf(in *corev1alpha1.Instance) (definition.Parameters, error) {
+func parametersOf(in *oecorev1.Instance) (definition.Parameters, error) {
 	var params definition.Parameters
 	if in.Spec.Parameters == nil || len(in.Spec.Parameters.Raw) == 0 {
 		return params, nil
@@ -96,7 +96,7 @@ func validateName(name string) field.ErrorList {
 
 // validateEngine checks the engine fields the operator restricts further
 // than supportedFields can say.
-func validateEngine(in *corev1alpha1.Instance) field.ErrorList {
+func validateEngine(in *oecorev1.Instance) field.ErrorList {
 	var errs field.ErrorList
 	path := field.NewPath("spec", "components").Key(common.ComponentEngine)
 	engine, ok := in.Spec.Components[common.ComponentEngine]
@@ -121,8 +121,8 @@ func validateEngine(in *corev1alpha1.Instance) field.ErrorList {
 // validateUpdate checks the transitions the operator refuses, so they are
 // rejected when the Instance is written instead of failing every Sync.
 func validateUpdate(
-	in, old *corev1alpha1.Instance,
-	spec *corev1alpha1.ProviderSpec,
+	in, old *oecorev1.Instance,
+	spec *oecorev1.ProviderSpec,
 	params definition.Parameters,
 ) field.ErrorList {
 	var errs field.ErrorList
@@ -163,8 +163,8 @@ func validateUpdate(
 }
 
 func validateVersionChange(
-	spec *corev1alpha1.ProviderSpec,
-	in, old *corev1alpha1.Instance,
+	spec *oecorev1.ProviderSpec,
+	in, old *oecorev1.Instance,
 ) field.ErrorList {
 	from := resolveEngineVersion(spec, old)
 	to := resolveEngineVersion(spec, in)
@@ -188,7 +188,7 @@ func validateVersionChange(
 
 // resolveEngineVersion mirrors runtime resolution because Validate receives the
 // Instance before the selected version bundle has filled in component versions.
-func resolveEngineVersion(spec *corev1alpha1.ProviderSpec, in *corev1alpha1.Instance) string {
+func resolveEngineVersion(spec *oecorev1.ProviderSpec, in *oecorev1.Instance) string {
 	if engine, ok := in.Spec.Components[common.ComponentEngine]; ok && engine.Version != "" {
 		return engine.Version
 	}

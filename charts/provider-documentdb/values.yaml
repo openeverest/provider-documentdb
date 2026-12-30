@@ -157,7 +157,7 @@ presets:
             size: 25Gi
             # storageClass: ""  # Specify a storage class if you want to set the default
           service:
-            serviceType: ClusterIP
+            type: ClusterIP
 
 # -- PostgreSQL image DocumentDB runs on in ImageVolume mode. Empty uses the
 # image the provider release pins. A different image restarts running

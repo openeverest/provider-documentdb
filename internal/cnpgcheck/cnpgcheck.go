@@ -21,8 +21,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/contract"
+	"github.com/openeverest/openeverest/api/v2/contract"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 )
 
 // ConditionType is the Provider condition the check reports.
@@ -192,7 +192,7 @@ func (r *Reporter) report(ctx context.Context) {
 // apply server-side-applies cond to the Provider's status, keeping its
 // transition time while its status stays the same.
 func (r *Reporter) apply(ctx context.Context, cond metav1.Condition) error {
-	provider := &corev1alpha1.Provider{}
+	provider := &oecorev1.Provider{}
 	if err := r.Reader.Get(ctx, client.ObjectKey{Name: r.Provider}, provider); err != nil {
 		if apierrors.IsNotFound(err) {
 			// The chart creates it; the next run reports.
@@ -214,7 +214,7 @@ func (r *Reporter) apply(ctx context.Context, cond metav1.Condition) error {
 		return fmt.Errorf("convert the condition: %w", err)
 	}
 	u := &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": corev1alpha1.GroupVersion.String(),
+		"apiVersion": oecorev1.GroupVersion.String(),
 		"kind":       "Provider",
 		"metadata":   map[string]any{"name": r.Provider},
 		"status":     map[string]any{"conditions": []any{value}},

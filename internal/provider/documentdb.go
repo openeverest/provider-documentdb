@@ -5,8 +5,8 @@ import (
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
 	corev1 "k8s.io/api/core/v1"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-documentdb/definition"
 	"github.com/openeverest/provider-documentdb/internal/common"
@@ -70,24 +70,24 @@ func buildDocumentDB(
 	return db
 }
 
-func engineReplicas(engine corev1alpha1.ComponentSpec) int32 {
+func engineReplicas(engine oecorev1.ComponentSpec) int32 {
 	if engine.Replicas == nil {
 		return defaultReplicas
 	}
 	return *engine.Replicas
 }
 
-func serviceType(engine corev1alpha1.ComponentSpec) corev1.ServiceType {
-	if engine.Service == nil || engine.Service.ServiceType == "" {
+func serviceType(engine oecorev1.ComponentSpec) corev1.ServiceType {
+	if engine.Service == nil || engine.Service.Type == "" {
 		return corev1.ServiceTypeClusterIP
 	}
-	return engine.Service.ServiceType
+	return engine.Service.Type
 }
 
 // buildResource renders storage and the pod's CPU and memory envelope. The
 // operator splits the envelope between PostgreSQL, the gateway and the
 // collector sidecar, and runs them with requests equal to limits.
-func buildResource(engine corev1alpha1.ComponentSpec) dbv1.Resource {
+func buildResource(engine oecorev1.ComponentSpec) dbv1.Resource {
 	res := dbv1.Resource{
 		Storage: dbv1.StorageConfiguration{
 			// Deleting the Instance deletes its data, as with every provider.
@@ -115,7 +115,7 @@ func buildResource(engine corev1alpha1.ComponentSpec) dbv1.Resource {
 // buildAffinity renders the scheduling policy. Without an affinity the
 // operator's default applies, which prefers a different node per instance;
 // an affinity, even an empty one, replaces it.
-func buildAffinity(engine corev1alpha1.ComponentSpec) cnpgv1.AffinityConfiguration {
+func buildAffinity(engine oecorev1.ComponentSpec) cnpgv1.AffinityConfiguration {
 	var affinity cnpgv1.AffinityConfiguration
 	policy := engine.SchedulingPolicy
 	if policy == nil {

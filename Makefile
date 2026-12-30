@@ -214,8 +214,8 @@ load-openeverest-controller-image: ## Import the OpenEverest controller image in
 .PHONY: install-core-crds
 install-core-crds: ## Install the OpenEverest CRDs of the core version pinned in go.mod.
 	# The CRDs of the core release go.mod pins, so the tests run against the API the provider is built for.
-	go mod download github.com/openeverest/openeverest/v2
-	kubectl apply --server-side --force-conflicts -f "$$(go list -m -f '{{.Dir}}' github.com/openeverest/openeverest/v2)/config/crd/bases"
+	go mod download github.com/openeverest/openeverest/api/v2
+	kubectl apply --server-side --force-conflicts -k "$$(go list -m -f '{{.Dir}}' github.com/openeverest/openeverest/api/v2)/crds"
 
 .PHONY: install-crds
 install-crds: install-core-crds ## Install the OpenEverest CRDs and, for tests without the operators, their CRDs.

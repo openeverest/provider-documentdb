@@ -28,7 +28,7 @@ config:
               affinity: {}
           service:
             properties:
-              serviceType:
+              type:
                 enum: [ClusterIP, LoadBalancer]
 
 # UI schema: rendering hints for the frontend form.
@@ -237,7 +237,7 @@ ui:
       components:
         externalAccess:
           uiType: select
-          path: spec.components.engine.service.serviceType
+          path: spec.components.engine.service.type
           fieldParams:
             label: "External access"
             defaultValue: "ClusterIP"

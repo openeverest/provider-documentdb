@@ -8,7 +8,7 @@ import (
 
 	dbv1 "github.com/documentdb/documentdb-operator/api/v1"
 
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 )
 
 // podEnvelope is the part of the DocumentDB resources that is rendered into

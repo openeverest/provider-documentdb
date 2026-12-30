@@ -11,11 +11,11 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	"k8s.io/utils/ptr"
 
-	apicommon "github.com/openeverest/openeverest/v2/api/common/v1alpha1"
+	apicommon "github.com/openeverest/openeverest/api/v2/common/v1"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	"github.com/openeverest/provider-documentdb/internal/common"
 )
@@ -30,9 +30,9 @@ func liveFrom(db *dbv1.DocumentDB) *dbv1.DocumentDB {
 // gate renders the Instance fixture, changed by edit, against live and
 // returns the DocumentDB to apply with the actions held for approval.
 func gate(
-	t *testing.T, live *dbv1.DocumentDB, maintenance *corev1alpha1.MaintenanceSpec, monitoring *dbv1.MonitoringSpec,
-	edit func(*corev1alpha1.ComponentSpec),
-) (*dbv1.DocumentDB, []corev1alpha1.PendingMaintenanceAction) {
+	t *testing.T, live *dbv1.DocumentDB, maintenance *oecorev1.MaintenanceSpec, monitoring *dbv1.MonitoringSpec,
+	edit func(*oecorev1.ComponentSpec),
+) (*dbv1.DocumentDB, []oecorev1.PendingMaintenanceAction) {
 	t.Helper()
 	in := validationtest.Load(t, "testdata/validate/valid.yaml")
 	in.Namespace = "ns"
@@ -50,12 +50,12 @@ func gate(
 	return db, c.GetPendingMaintenance()
 }
 
-func moreResources(engine *corev1alpha1.ComponentSpec) {
+func moreResources(engine *oecorev1.ComponentSpec) {
 	engine.Resources.Limits["cpu"] = resource.MustParse("2")
 	engine.Resources.Limits["memory"] = resource.MustParse("4Gi")
 }
 
-func onSSDNodes(engine *corev1alpha1.ComponentSpec) {
+func onSSDNodes(engine *oecorev1.ComponentSpec) {
 	engine.SchedulingPolicy = &apicommon.SchedulingPolicy{NodeSelector: map[string]string{"disk": "ssd"}}
 }
 
@@ -71,7 +71,7 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 
 	t.Run("a new instance is created as asked", func(t *testing.T) {
 		t.Parallel()
-		db, pending := gate(t, &dbv1.DocumentDB{}, nil, collector, func(e *corev1alpha1.ComponentSpec) {
+		db, pending := gate(t, &dbv1.DocumentDB{}, nil, collector, func(e *oecorev1.ComponentSpec) {
 			moreResources(e)
 			onSSDNodes(e)
 		})
@@ -83,7 +83,7 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 
 	t.Run("changes that do not restart pods apply at once", func(t *testing.T) {
 		t.Parallel()
-		db, pending := gate(t, live, nil, nil, func(e *corev1alpha1.ComponentSpec) {
+		db, pending := gate(t, live, nil, nil, func(e *oecorev1.ComponentSpec) {
 			e.Replicas = ptr.To[int32](1)
 			e.Storage.Size = resource.MustParse("20Gi")
 			// An empty scheduling policy renders as none.
@@ -97,7 +97,7 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 	for _, tt := range []struct {
 		name        string
 		monitoring  *dbv1.MonitoringSpec
-		edit        func(*corev1alpha1.ComponentSpec)
+		edit        func(*oecorev1.ComponentSpec)
 		prefix      string
 		description string
 		held        func(t *testing.T, db *dbv1.DocumentDB)
@@ -153,11 +153,11 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 			_, again := gate(t, live, nil, tt.monitoring, tt.edit)
 			assert.Equal(t, pending, again)
 
-			db, pending = gate(t, live, &corev1alpha1.MaintenanceSpec{Approved: action.ApprovalToken}, tt.monitoring, tt.edit)
+			db, pending = gate(t, live, &oecorev1.MaintenanceSpec{Approved: action.ApprovalToken}, tt.monitoring, tt.edit)
 			assert.Empty(t, pending)
 			tt.applied(t, db)
 
-			db, pending = gate(t, live, &corev1alpha1.MaintenanceSpec{AutoApproveUpTo: controller.MaintenanceRollingRestart}, tt.monitoring, tt.edit)
+			db, pending = gate(t, live, &oecorev1.MaintenanceSpec{AutoApproveUpTo: controller.MaintenanceRollingRestart}, tt.monitoring, tt.edit)
 			assert.Empty(t, pending)
 			tt.applied(t, db)
 
@@ -190,7 +190,7 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 		assert.Contains(t, pending[0].Description, "cannot be undone")
 		assert.Equal(t, "1.0.0", db.Spec.DocumentDBVersion)
 
-		for _, maintenance := range []*corev1alpha1.MaintenanceSpec{
+		for _, maintenance := range []*oecorev1.MaintenanceSpec{
 			{Approved: "upgrade-to-1.0.1"},
 			{AutoApproveUpTo: controller.MaintenanceRollingRestart},
 		} {
@@ -200,7 +200,7 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 		}
 
 		// An approval names its target version only.
-		db, pending = gate(t, onOldVersion, &corev1alpha1.MaintenanceSpec{Approved: "upgrade-to-1.0.2"}, nil, nil)
+		db, pending = gate(t, onOldVersion, &oecorev1.MaintenanceSpec{Approved: "upgrade-to-1.0.2"}, nil, nil)
 		require.Len(t, pending, 1)
 		assert.Equal(t, "1.0.0", db.Spec.DocumentDBVersion)
 	})
@@ -209,9 +209,9 @@ func TestHoldDisruptiveChanges(t *testing.T) {
 		t.Parallel()
 		_, pending := gate(t, live, nil, nil, moreResources)
 		require.Len(t, pending, 1)
-		approved := &corev1alpha1.MaintenanceSpec{Approved: pending[0].ApprovalToken}
+		approved := &oecorev1.MaintenanceSpec{Approved: pending[0].ApprovalToken}
 
-		db, pending := gate(t, live, approved, collector, func(e *corev1alpha1.ComponentSpec) {
+		db, pending := gate(t, live, approved, collector, func(e *oecorev1.ComponentSpec) {
 			e.Resources.Limits["cpu"] = resource.MustParse("3")
 			onSSDNodes(e)
 		})

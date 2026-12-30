@@ -12,9 +12,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	corev1alpha1 "github.com/openeverest/openeverest/v2/api/core/v1alpha1"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller"
-	"github.com/openeverest/openeverest/v2/provider-runtime/controller/validationtest"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
+	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
 	"github.com/openeverest/provider-documentdb/internal/common"
 )
@@ -24,7 +24,7 @@ const (
 	targetImage  = "ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie"
 )
 
-func postgresContext(t *testing.T, maintenance *corev1alpha1.MaintenanceSpec, objs ...client.Object) *controller.Context {
+func postgresContext(t *testing.T, maintenance *oecorev1.MaintenanceSpec, objs ...client.Object) *controller.Context {
 	t.Helper()
 	in := validationtest.Load(t, "testdata/validate/valid.yaml")
 	in.Namespace = "ns"
@@ -56,7 +56,7 @@ func TestPostgresImage(t *testing.T) {
 	for _, tt := range []struct {
 		name        string
 		cluster     *cnpgv1.Cluster
-		maintenance *corev1alpha1.MaintenanceSpec
+		maintenance *oecorev1.MaintenanceSpec
 		want        string
 		pending     bool
 	}{
@@ -65,16 +65,16 @@ func TestPostgresImage(t *testing.T) {
 		{name: "change held", cluster: cnpgCluster("imageVolume", runningImage, true), want: runningImage, pending: true},
 		{
 			name: "change approved", cluster: cnpgCluster("imageVolume", runningImage, true),
-			maintenance: &corev1alpha1.MaintenanceSpec{Approved: token}, want: targetImage,
+			maintenance: &oecorev1.MaintenanceSpec{Approved: token}, want: targetImage,
 		},
 		{
 			name: "approval of another change", cluster: cnpgCluster("imageVolume", runningImage, true),
-			maintenance: &corev1alpha1.MaintenanceSpec{Approved: postgresImageToken(runningImage, "other")},
+			maintenance: &oecorev1.MaintenanceSpec{Approved: postgresImageToken(runningImage, "other")},
 			want:        runningImage, pending: true,
 		},
 		{
 			name: "rolling restarts auto-approved", cluster: cnpgCluster("imageVolume", runningImage, true),
-			maintenance: &corev1alpha1.MaintenanceSpec{AutoApproveUpTo: corev1alpha1.MaintenanceRollingRestart},
+			maintenance: &oecorev1.MaintenanceSpec{AutoApproveUpTo: oecorev1.MaintenanceRollingRestart},
 			want:        targetImage,
 		},
 		// The operator ignores the PostgreSQL image in combined mode.
@@ -101,7 +101,7 @@ func TestPostgresImage(t *testing.T) {
 			}
 			require.Len(t, pending, 1)
 			assert.Equal(t, token, pending[0].ApprovalToken)
-			assert.Equal(t, corev1alpha1.MaintenanceRollingRestart, pending[0].Severity)
+			assert.Equal(t, oecorev1.MaintenanceRollingRestart, pending[0].Severity)
 			assert.Contains(t, pending[0].Description, targetImage)
 		})
 	}

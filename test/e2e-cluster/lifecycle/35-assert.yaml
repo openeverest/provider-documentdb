@@ -1,6 +1,6 @@
 # The new CPU and memory roll the pods: they wait for approval and the
 # DocumentDB keeps the current ones.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: docdb
