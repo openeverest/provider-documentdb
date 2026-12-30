@@ -7,7 +7,7 @@ import (
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/util/intstr"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 
 	"github.com/openeverest/provider-documentdb/internal/common"
@@ -68,8 +68,8 @@ func monitoringSpec(c *controller.Context, live *dbv1.DocumentDB) (*dbv1.Monitor
 // instance is ready, every pod serves the PostgreSQL metrics of the
 // CloudNativePG instance manager and, while the collector sidecar runs, the
 // DocumentDB metrics.
-func (p *Provider) MonitoringSources(c *controller.Context) (*corev1alpha1.MonitoringSources, error) {
-	sources := &corev1alpha1.MonitoringSources{}
+func (p *Provider) MonitoringSources(c *controller.Context) (*oecorev1.MonitoringSources, error) {
+	sources := &oecorev1.MonitoringSources{}
 
 	live, err := liveDocumentDB(c)
 	if err != nil {
@@ -87,7 +87,7 @@ func (p *Provider) MonitoringSources(c *controller.Context) (*corev1alpha1.Monit
 		controller.InstanceLabel:  c.Name(),
 		controller.ComponentLabel: common.ComponentEngine,
 	}
-	sources.Metrics = append(sources.Metrics, corev1alpha1.MetricsEndpoint{
+	sources.Metrics = append(sources.Metrics, oecorev1.MetricsEndpoint{
 		Component:   common.ComponentEngine,
 		PodSelector: selector,
 		Port:        intstr.FromString(postgresMetricsPort),
@@ -95,7 +95,7 @@ func (p *Provider) MonitoringSources(c *controller.Context) (*corev1alpha1.Monit
 		Scheme:      "http",
 	})
 	if collectorEnabled(live) {
-		sources.Metrics = append(sources.Metrics, corev1alpha1.MetricsEndpoint{
+		sources.Metrics = append(sources.Metrics, oecorev1.MetricsEndpoint{
 			Component:   common.ComponentEngine,
 			PodSelector: selector,
 			Port:        intstr.FromString(collectorMetricsPortName),

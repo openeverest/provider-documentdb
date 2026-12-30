@@ -43,7 +43,7 @@ env:
   # Keep it in step with the api/v2 revision pinned in go.mod, whose
   # CRDs make install-core-crds applies: the tag of the core release go.mod
   # requires, or main while go.mod pins a commit of core main.
-  OPENEVEREST_BRANCH: main
+  OPENEVEREST_BRANCH: v2.0.0-rc.1
 
 jobs:
   run:

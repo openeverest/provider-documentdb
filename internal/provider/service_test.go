@@ -13,7 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
-	corev1alpha1 "github.com/openeverest/openeverest/api/v2/core/v1alpha1"
+	oecorev1 "github.com/openeverest/openeverest/api/v2/core/v1"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller"
 	"github.com/openeverest/openeverest/provider-runtime/v2/controller/validationtest"
 
@@ -25,7 +25,7 @@ func serviceContext(t *testing.T, want corev1.ServiceType, objs ...client.Object
 	in := validationtest.Load(t, "testdata/validate/valid.yaml")
 	in.Namespace = "ns"
 	engine := in.Spec.Components[common.ComponentEngine]
-	engine.Service = &corev1alpha1.Service{Type: want}
+	engine.Service = &oecorev1.Service{Type: want}
 	in.Spec.Components[common.ComponentEngine] = engine
 	scheme := runtime.NewScheme()
 	require.NoError(t, corev1.AddToScheme(scheme))

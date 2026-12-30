@@ -76,7 +76,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -94,7 +94,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -125,7 +125,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -171,7 +171,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -186,7 +186,7 @@ spec:
               sh ../_lib/image.sh docdb 1.0.0
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -207,7 +207,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -225,7 +225,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -260,7 +260,7 @@ spec:
       try:
         - patch:
             resource:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               metadata:
                 name: docdb
@@ -290,7 +290,7 @@ spec:
       try:
         - delete:
             ref:
-              apiVersion: core.openeverest.io/v1alpha1
+              apiVersion: core.openeverest.io/v1
               kind: Instance
               name: docdb
         - error:

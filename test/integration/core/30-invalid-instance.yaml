@@ -1,5 +1,5 @@
 # The operator runs at most three instances and has no NodePort service.
-apiVersion: core.openeverest.io/v1alpha1
+apiVersion: core.openeverest.io/v1
 kind: Instance
 metadata:
   name: invalid-instance

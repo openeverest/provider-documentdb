@@ -13,6 +13,7 @@ spec:
   components:
     engine:
       type: documentdb
+  defaultTopology: replicaSet
   defaultVersion: 1.0.1
   monitoring:
     componentTypes:
